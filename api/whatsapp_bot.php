@@ -59,7 +59,7 @@ if (preg_match('/\b(TS-\d{3,6})\b/i', $rawMsg, $m)) {
 
 // 2. Gemini AI Sales Assistant (Uses Live TS Shop Product Catalog)
 $geminiKey = trim(getenv('GEMINI_API_KEY') ?: getSetting($pdo, 'gemini_api_key', ''));
-$geminiModel = trim(getenv('GEMINI_MODEL') ?: getSetting($pdo, 'gemini_model', 'gemini-2.0-flash'));
+$geminiModel = trim(getenv('GEMINI_MODEL') ?: getSetting($pdo, 'gemini_model', 'gemini-3.8-flash'));
 
 if ($reply === '' && $geminiKey !== '') {
     $allProducts = $pdo->query("SELECT id, name, category, price, sizes, colors, description FROM products WHERE in_stock = 1 ORDER BY is_top_rated DESC, id DESC LIMIT 20")->fetchAll();

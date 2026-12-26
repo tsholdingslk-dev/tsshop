@@ -213,7 +213,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'delete_category') {
 
 // 3c. Save Home Page & Logo CMS
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'save_cms') {
-    foreach (['announcement_text', 'hero_badge', 'hero_title', 'hero_subtitle', 'flash_sale_title'] as $cf) {
+    foreach (['announcement_text', 'hero_badge', 'hero_title', 'hero_subtitle', 'flash_sale_title', 'menu_items'] as $cf) {
         if (isset($_POST[$cf])) {
             setSetting($pdo, $cf, trim((string)$_POST[$cf]));
         }
@@ -613,6 +613,10 @@ $baseUrl = $scheme . '://' . $host . rtrim(dirname(dirname($_SERVER['SCRIPT_NAME
                 <div>
                     <label class="block font-bold text-slate-300 mb-1">Hero Subtitle</label>
                     <textarea name="hero_subtitle" rows="2" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white"><?= htmlspecialchars(getSetting($pdo, 'hero_subtitle')) ?></textarea>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-300 mb-1">Top Navigation Menu Items (One per line: <code>Label|Target</code> — e.g. <code>Fashion|#cat:Fashion</code>, <code>Track Order|#track</code>, or a URL)</label>
+                    <textarea name="menu_items" rows="4" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono"><?= htmlspecialchars(getSetting($pdo, 'menu_items')) ?></textarea>
                 </div>
                 <div class="flex justify-end">
                     <button type="submit" class="px-6 py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl cursor-pointer">Save Home Page CMS</button>

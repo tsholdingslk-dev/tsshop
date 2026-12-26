@@ -116,6 +116,9 @@
                 <input type="text" id="mobileSearchInput" oninput="handleSearch(this.value)" placeholder="Search products, brands & daily essentials..." class="w-full bg-slate-900/90 border border-slate-700/80 rounded-full pl-9 pr-4 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400">
                 <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3.5 text-slate-400 text-xs"></i>
             </div>
+
+            <!-- Dynamic CMS Top Navigation Menu -->
+            <nav id="cmsTopMenu" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-2 border-t border-slate-800/60 text-xs font-bold text-slate-300"></nav>
         </div>
     </header>
 
@@ -1091,6 +1094,9 @@
                             const el = document.getElementById('cmsHeroSubtitle');
                             if (el) el.textContent = data.store.hero_subtitle;
                         }
+                        if (data.store.menu_items) {
+                            renderCmsMenu(data.store.menu_items);
+                        }
                     }
 
                     if (Array.isArray(data.categories) && data.categories.length > 0) {
@@ -1126,6 +1132,27 @@
             } catch (e) {
                 console.warn('Using local fallback catalog:', e);
             }
+        }
+
+        function renderCmsMenu(menuStr) {
+            const nav = document.getElementById('cmsTopMenu');
+            if (!nav || !menuStr) return;
+            const lines = menuStr.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            nav.innerHTML = lines.map(line => {
+                const [label, target = '#all'] = line.split('|').map(s => s.trim());
+                if (target === '#all') {
+                    return `<button onclick="filterCategory('all')" class="px-3 py-1 rounded-full hover:bg-slate-800 hover:text-amber-300 whitespace-nowrap transition cursor-pointer">${label}</button>`;
+                } else if (target === '#flash') {
+                    return `<button onclick="filterSection('flash')" class="px-3 py-1 rounded-full hover:bg-slate-800 hover:text-amber-300 whitespace-nowrap transition cursor-pointer">${label}</button>`;
+                } else if (target === '#track') {
+                    return `<button onclick="openTrackModal()" class="px-3 py-1 rounded-full hover:bg-slate-800 hover:text-amber-300 whitespace-nowrap transition cursor-pointer">${label}</button>`;
+                } else if (target.startsWith('#cat:')) {
+                    const cat = target.slice(5);
+                    return `<button onclick="filterCategory('${cat.replace(/'/g, "\\'")}')" class="px-3 py-1 rounded-full hover:bg-slate-800 hover:text-amber-300 whitespace-nowrap transition cursor-pointer">${label}</button>`;
+                } else {
+                    return `<a href="${target}" class="px-3 py-1 rounded-full hover:bg-slate-800 hover:text-amber-300 whitespace-nowrap transition">${label}</a>`;
+                }
+            }).join('');
         }
 
         function openTrackModal() {

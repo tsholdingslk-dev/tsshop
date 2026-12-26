@@ -232,7 +232,8 @@ function initTsShopDatabase(PDO $pdo, string $dbType, string $dataDir): void {
         'hero_badge' => 'MEGA MULTI-STORE PLATFORM 2026',
         'hero_title' => 'EVERYTHING YOU LOVE, DELIVERED TO YOUR DOORSTEP',
         'hero_subtitle' => 'Explore curated categories ranging from Luxury Fashion, Handcrafted Shoes, Perfumes & Daily Essentials with Islandwide COD.',
-        'flash_sale_title' => 'FLASH DEALS & TOP RATED'
+        'flash_sale_title' => 'FLASH DEALS & TOP RATED',
+        'menu_items' => "All Products|#all\nFlash Deals|#flash\nFashion|#cat:Fashion\nShoes|#cat:Shoes\nPerfumes|#cat:Perfumes\nTrack Order|#track"
     ];
 
     foreach ($defaults as $k => $v) {

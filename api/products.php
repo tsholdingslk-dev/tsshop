@@ -79,7 +79,8 @@ echo json_encode([
         'hero_badge' => getSetting($pdo, 'hero_badge'),
         'hero_title' => getSetting($pdo, 'hero_title'),
         'hero_subtitle' => getSetting($pdo, 'hero_subtitle'),
-        'flash_sale_title' => getSetting($pdo, 'flash_sale_title')
+        'flash_sale_title' => getSetting($pdo, 'flash_sale_title'),
+        'menu_items' => getSetting($pdo, 'menu_items')
     ],
     'categories' => $categories,
     'products' => $products

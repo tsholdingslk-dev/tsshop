@@ -14,16 +14,27 @@ if (!$isAdmin && (!$apiKey || $apiKey !== $validKey)) {
 }
 
 $snapshotPath = exportCatalogSnapshot($pdo);
+$catSnapshotPath = exportCategoriesSnapshot($pdo);
+
 $catalogResult = syncFileToGitHub(
     $pdo,
     'data/products_catalog.json',
     $snapshotPath,
     'TS Shop Admin: Sync product catalog (' . date('Y-m-d H:i:s') . ')'
 );
+$catResult = syncFileToGitHub(
+    $pdo,
+    'data/categories_catalog.json',
+    $catSnapshotPath,
+    'TS Shop Admin: Sync categories (' . date('Y-m-d H:i:s') . ')'
+);
 
 $syncedFiles = [];
 if ($catalogResult['success']) {
     $syncedFiles[] = 'data/products_catalog.json';
+}
+if ($catResult['success']) {
+    $syncedFiles[] = 'data/categories_catalog.json';
 }
 
 // Optionally sync local uploaded images if ?sync_images=1

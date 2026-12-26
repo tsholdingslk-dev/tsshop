@@ -123,7 +123,18 @@ function initTsShopDatabase(PDO $pdo, string $dbType, string $dataDir): void {
                 `setting_value` TEXT DEFAULT NULL,
                 `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+            CREATE TABLE IF NOT EXISTS `categories` (
+                `id` INT AUTO_INCREMENT PRIMARY KEY,
+                `name` VARCHAR(120) NOT NULL,
+                `slug` VARCHAR(120) NOT NULL,
+                `image_url` VARCHAR(500) DEFAULT NULL,
+                `sort_order` INT DEFAULT 0,
+                `is_active` TINYINT DEFAULT 1,
+                `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
         ");
+        try { $pdo->exec("ALTER TABLE `products` ADD COLUMN `is_top_rated` TINYINT DEFAULT 0"); } catch (Exception $e) {}
     } else {
         $pdo->exec("
             CREATE TABLE IF NOT EXISTS products (
@@ -186,7 +197,18 @@ function initTsShopDatabase(PDO $pdo, string $dbType, string $dataDir): void {
                 setting_value TEXT,
                 updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
             );
+
+            CREATE TABLE IF NOT EXISTS categories (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                slug TEXT NOT NULL,
+                image_url TEXT,
+                sort_order INTEGER DEFAULT 0,
+                is_active INTEGER DEFAULT 1,
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            );
         ");
+        try { $pdo->exec("ALTER TABLE products ADD COLUMN is_top_rated INTEGER DEFAULT 0"); } catch (Exception $e) {}
     }
 
     // Default Settings
@@ -205,7 +227,12 @@ function initTsShopDatabase(PDO $pdo, string $dbType, string $dataDir): void {
         'koombiyo_api_key' => getenv('KOOMBIYO_API_KEY') ?: '',
         'koombiyo_api_url' => getenv('KOOMBIYO_API_URL') ?: 'https://application.koombiyodelivery.lk/api/Addorders/users',
         'extension_api_key' => getenv('EXTENSION_API_KEY') ?: 'ts-shop-saas-key-2026',
-        'admin_password' => getenv('ADMIN_PASSWORD') ?: 'admin123'
+        'admin_password' => getenv('ADMIN_PASSWORD') ?: 'admin123',
+        'announcement_text' => 'TS SHOP • Islandwide Cash on Delivery (COD) via Koombiyo Express • 2–3 Days Fast Dispatch',
+        'hero_badge' => 'MEGA MULTI-STORE PLATFORM 2026',
+        'hero_title' => 'EVERYTHING YOU LOVE, DELIVERED TO YOUR DOORSTEP',
+        'hero_subtitle' => 'Explore curated categories ranging from Luxury Fashion, Handcrafted Shoes, Perfumes & Daily Essentials with Islandwide COD.',
+        'flash_sale_title' => 'FLASH DEALS & TOP RATED'
     ];
 
     foreach ($defaults as $k => $v) {
@@ -305,6 +332,43 @@ function initTsShopDatabase(PDO $pdo, string $dbType, string $dataDir): void {
 
         exportCatalogSnapshot($pdo);
     }
+
+    // Restore or Seed Categories
+    $catCount = (int)$pdo->query("SELECT COUNT(*) FROM categories")->fetchColumn();
+    $catSnapPath = $dataDir . '/categories_catalog.json';
+    if ($catCount === 0 && file_exists($catSnapPath)) {
+        $cJson = json_decode(file_get_contents($catSnapPath), true);
+        if (is_array($cJson) && count($cJson) > 0) {
+            $cStmt = $pdo->prepare("INSERT INTO categories (name, slug, image_url, sort_order, is_active) VALUES (?, ?, ?, ?, ?)");
+            foreach ($cJson as $c) {
+                $cStmt->execute([
+                    $c['name'] ?? 'Category',
+                    $c['slug'] ?? strtolower(preg_replace('/[^a-z0-9]+/i', '_', $c['name'] ?? 'cat')),
+                    $c['image_url'] ?? '',
+                    (int)($c['sort_order'] ?? 0),
+                    (int)($c['is_active'] ?? 1)
+                ]);
+            }
+            $catCount = count($cJson);
+        }
+    }
+    if ($catCount === 0) {
+        $defaultCats = [
+            ['Fashion', 'fashion', 'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?w=300', 1],
+            ['Shoes', 'shoes', 'https://images.unsplash.com/photo-1549298916-b41d501d3772?w=300', 2],
+            ['Perfumes', 'perfumes', 'https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?w=300', 3],
+            ['Electronics & Appliances', 'electronics', 'https://images.unsplash.com/photo-1498049794561-7780e7231661?w=300', 4],
+            ['Mobile Accessories', 'mobile_accessories', 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=300', 5],
+            ['Health & Beauty', 'health_beauty', 'https://images.unsplash.com/photo-1598440947619-2c35fc9aa908?w=300', 6],
+            ['Gifting', 'gifting', 'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=300', 7],
+            ['Daily Deals', 'daily_deals', 'https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=300', 8]
+        ];
+        $cStmt = $pdo->prepare("INSERT INTO categories (name, slug, image_url, sort_order, is_active) VALUES (?, ?, ?, ?, 1)");
+        foreach ($defaultCats as $dc) {
+            $cStmt->execute($dc);
+        }
+        exportCategoriesSnapshot($pdo);
+    }
 }
 
 function getSetting(PDO $pdo, string $key, string $default = ''): string {
@@ -334,6 +398,13 @@ function exportCatalogSnapshot(PDO $pdo): string {
     $snapshotPath = __DIR__ . '/data/products_catalog.json';
     $products = $pdo->query("SELECT * FROM products ORDER BY id DESC")->fetchAll();
     file_put_contents($snapshotPath, json_encode($products, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+    return $snapshotPath;
+}
+
+function exportCategoriesSnapshot(PDO $pdo): string {
+    $snapshotPath = __DIR__ . '/data/categories_catalog.json';
+    $cats = $pdo->query("SELECT * FROM categories ORDER BY sort_order ASC, id ASC")->fetchAll();
+    file_put_contents($snapshotPath, json_encode($cats, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
     return $snapshotPath;
 }
 

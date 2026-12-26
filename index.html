@@ -67,7 +67,7 @@
     <!-- Top Announcement Strip -->
     <div class="bg-gradient-to-r from-[#171e2e] via-[#241d10] to-[#171e2e] text-center py-1.5 sm:py-2 px-3 text-[11px] sm:text-xs font-semibold text-amber-200 border-b border-amber-900/30 flex items-center justify-center gap-2">
         <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-        <span class="truncate">✨ <strong>TS SHOP</strong> • Islandwide Cash on Delivery (COD) via Koombiyo Express &bull; 2-3 Days Fast Dispatch</span>
+        <span id="cmsAnnouncement" class="truncate">✨ <strong>TS SHOP</strong> • Islandwide Cash on Delivery (COD) via Koombiyo Express &bull; 2-3 Days Fast Dispatch</span>
     </div>
 
     <!-- Luxury Sticky Navbar -->
@@ -92,8 +92,13 @@
                     <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-2.5 text-slate-400 text-xs"></i>
                 </div>
 
-                <!-- Actions: WhatsApp & Cart -->
+                <!-- Actions: Track Order, WhatsApp & Cart -->
                 <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                    <button onclick="openTrackModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 bg-slate-900 hover:bg-slate-800 text-amber-300 border border-amber-500/30 rounded-full text-xs font-bold transition cursor-pointer">
+                        <i class="fa-solid fa-truck-fast text-xs"></i>
+                        <span class="hidden sm:inline">Track Order</span>
+                    </button>
+
                     <a href="https://wa.me/94766968241?text=Hello%20TS%20Shop!%20I%20have%20an%20inquiry%20about%20your%20products." target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 rounded-full text-xs font-bold transition">
                         <i class="fa-brands fa-whatsapp text-sm text-emerald-400"></i>
                         <span class="hidden xs:inline sm:inline">WhatsApp Help</span>
@@ -117,13 +122,13 @@
     <!-- Hero Banner Stage -->
     <section class="relative pt-6 pb-6 sm:pt-10 sm:pb-10 px-4 overflow-hidden border-b border-slate-800/80 bg-gradient-to-b from-[#111625] via-[#0b0f19] to-[#0b0f19]">
         <div class="max-w-5xl mx-auto text-center relative z-10">
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-extrabold uppercase tracking-widest bg-amber-950/60 text-amber-300 border border-amber-600/40 mb-3 sm:mb-4">
+            <span id="cmsHeroBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-extrabold uppercase tracking-widest bg-amber-950/60 text-amber-300 border border-amber-600/40 mb-3 sm:mb-4">
                 <i class="fa-solid fa-store text-[9px]"></i> MEGA MULTI-STORE PLATFORM 2026
             </span>
-            <h1 class="font-cinzel text-2xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-tight">
+            <h1 id="cmsHeroTitle" class="font-cinzel text-2xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-tight">
                 Everything You Love, <span class="gold-gradient">Delivered to Your Doorstep</span>
             </h1>
-            <p class="text-xs sm:text-sm text-slate-400 max-w-2xl mx-auto mt-2 sm:mt-3 leading-relaxed font-normal">
+            <p id="cmsHeroSubtitle" class="text-xs sm:text-sm text-slate-400 max-w-2xl mx-auto mt-2 sm:mt-3 leading-relaxed font-normal">
                 Explore 21 categories ranging from Daily Deals, Electronics, Fresh Produce, Baby Care, Coffee &amp; Tea, to Luxury Fashion, Handcrafted Shoes &amp; Fragrances.
             </p>
 
@@ -1068,24 +1073,91 @@
             try {
                 const res = await fetch('api/products.php');
                 const data = await res.json();
-                if (data && data.success && Array.isArray(data.products) && data.products.length > 0) {
-                    DB_PRODUCTS = data.products.map(p => ({
-                        ...p,
-                        sizes: typeof p.sizes === 'string' ? p.sizes.split(',').map(s => s.trim()).filter(Boolean) : (p.sizes || ['Standard']),
-                        colors: typeof p.colors === 'string' ? p.colors.split(',').map(s => s.trim()).filter(Boolean) : (p.colors || ['Standard'])
-                    }));
-                    renderFlashSaleShowcase();
-                    renderProducts();
+                if (data && data.success) {
+                    if (data.store) {
+                        if (data.store.announcement_text) {
+                            const el = document.getElementById('cmsAnnouncement');
+                            if (el) el.textContent = data.store.announcement_text;
+                        }
+                        if (data.store.hero_badge) {
+                            const el = document.getElementById('cmsHeroBadge');
+                            if (el) el.textContent = data.store.hero_badge;
+                        }
+                        if (data.store.hero_title) {
+                            const el = document.getElementById('cmsHeroTitle');
+                            if (el) el.textContent = data.store.hero_title;
+                        }
+                        if (data.store.hero_subtitle) {
+                            const el = document.getElementById('cmsHeroSubtitle');
+                            if (el) el.textContent = data.store.hero_subtitle;
+                        }
+                    }
 
-                    const urlParams = new URLSearchParams(window.location.search);
-                    const targetId = parseInt(urlParams.get('product') || '0', 10);
-                    if (targetId && typeof openFastCheckout === 'function') {
-                        const found = DB_PRODUCTS.find(x => x.id === targetId);
-                        if (found) openFastCheckout(found.id);
+                    if (Array.isArray(data.categories) && data.categories.length > 0) {
+                        CATEGORIES.length = 0;
+                        data.categories.forEach(c => {
+                            CATEGORIES.push({
+                                id: c.slug || c.name.toLowerCase().replace(/[^a-z0-9]+/g, '_'),
+                                name: c.name,
+                                image: c.image_url || 'https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=300'
+                            });
+                        });
+                        renderCategoryShowcase();
+                        populateAddProductCategories();
+                    }
+
+                    if (Array.isArray(data.products) && data.products.length > 0) {
+                        DB_PRODUCTS = data.products.map(p => ({
+                            ...p,
+                            sizes: typeof p.sizes === 'string' ? p.sizes.split(',').map(s => s.trim()).filter(Boolean) : (p.sizes || ['Standard']),
+                            colors: typeof p.colors === 'string' ? p.colors.split(',').map(s => s.trim()).filter(Boolean) : (p.colors || ['Standard'])
+                        }));
+                        renderFlashSaleShowcase();
+                        renderProducts();
+
+                        const urlParams = new URLSearchParams(window.location.search);
+                        const targetId = parseInt(urlParams.get('product') || '0', 10);
+                        if (targetId && typeof openFastCheckout === 'function') {
+                            const found = DB_PRODUCTS.find(x => x.id === targetId);
+                            if (found) openFastCheckout(found.id);
+                        }
                     }
                 }
             } catch (e) {
                 console.warn('Using local fallback catalog:', e);
+            }
+        }
+
+        function openTrackModal() {
+            document.getElementById('trackOrderModal').classList.remove('hidden');
+        }
+
+        async function runTrackOrder(e) {
+            e.preventDefault();
+            const q = document.getElementById('trackQueryInput').value.trim();
+            const out = document.getElementById('trackOrderResults');
+            if (!q) return;
+            out.innerHTML = '<div class="text-slate-400 text-xs py-3">Searching order...</div>';
+            try {
+                const res = await fetch('api/track_order.php?q=' + encodeURIComponent(q));
+                const data = await res.json();
+                if (!data.success || !data.orders || data.orders.length === 0) {
+                    out.innerHTML = `<div class="text-rose-300 text-xs bg-rose-500/10 border border-rose-500/30 rounded-xl p-3">${data.error || 'No order found.'}</div>`;
+                    return;
+                }
+                out.innerHTML = data.orders.map(o => `
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 text-xs space-y-1">
+                        <div class="flex justify-between items-center">
+                            <span class="font-black text-amber-300 font-mono">#${o.order_code}</span>
+                            <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold text-[10px]">${o.order_status}</span>
+                        </div>
+                        <div class="font-bold text-white">${o.product_name}</div>
+                        <div class="text-slate-400">Courier: ${o.courier_name} &bull; Waybill: <span class="text-amber-200 font-mono">${o.tracking_number || 'Pending'}</span></div>
+                        <div class="text-slate-400">Total: Rs. ${Number(o.total_amount).toLocaleString()} (${o.payment_method})</div>
+                    </div>
+                `).join('');
+            } catch (err) {
+                out.innerHTML = '<div class="text-rose-300 text-xs">Unable to check tracking right now.</div>';
             }
         }
 
@@ -1571,6 +1643,23 @@
             loadLiveCatalogFromApi();
         });
     </script>
+
+    <!-- Modal: Track Order -->
+    <div id="trackOrderModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-[#111726] border gold-border rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <div class="flex justify-between items-center pb-3 border-b border-slate-800">
+                <h3 class="text-base font-black text-white flex items-center gap-2">
+                    <i class="fa-solid fa-truck-fast text-amber-400"></i> Track Your TS Shop Order
+                </h3>
+                <button type="button" onclick="document.getElementById('trackOrderModal').classList.add('hidden')" class="text-slate-400 hover:text-white text-lg cursor-pointer">&times;</button>
+            </div>
+            <form onsubmit="runTrackOrder(event)" class="flex gap-2">
+                <input type="text" id="trackQueryInput" required placeholder="Order ID (e.g. TS-1001) or Mobile" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-amber-400 outline-none">
+                <button type="submit" class="px-4 py-2 gold-btn text-slate-950 font-black text-xs rounded-xl cursor-pointer">Track</button>
+            </form>
+            <div id="trackOrderResults" class="space-y-2 max-h-64 overflow-y-auto"></div>
+        </div>
+    </div>
 
     <!-- Modal: Client Add Product (LocalStorage Based Store Manager) -->
     <div id="clientAddModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">

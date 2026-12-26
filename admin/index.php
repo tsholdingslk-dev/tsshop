@@ -84,6 +84,7 @@ function handleProductImageUpload(?array $file, string $fallbackUrl): array {
 // Helper: Auto-sync to GitHub if enabled
 function triggerAutoGitHubSync(PDO $pdo, ?string $uploadedAbs = null, ?string $uploadedRel = null): string {
     $snapshotPath = exportCatalogSnapshot($pdo);
+    $catSnapPath = exportCategoriesSnapshot($pdo);
     if (getSetting($pdo, 'github_auto_sync', '1') !== '1') {
         return '';
     }
@@ -91,8 +92,9 @@ function triggerAutoGitHubSync(PDO $pdo, ?string $uploadedAbs = null, ?string $u
         return '';
     }
     if ($uploadedAbs && $uploadedRel) {
-        syncFileToGitHub($pdo, $uploadedRel, $uploadedAbs, 'TS Shop Admin: Upload product photo ' . basename($uploadedRel));
+        syncFileToGitHub($pdo, $uploadedRel, $uploadedAbs, 'TS Shop Admin: Upload photo ' . basename($uploadedRel));
     }
+    syncFileToGitHub($pdo, 'data/categories_catalog.json', $catSnapPath, 'TS Shop Admin: Update categories');
     $res = syncFileToGitHub($pdo, 'data/products_catalog.json', $snapshotPath, 'TS Shop Admin: Update product catalog');
     return $res['success'] ? '&synced=1' : '&sync_err=' . urlencode($res['error'] ?? 'failed');
 }
@@ -110,13 +112,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'add_product') {
     $colors = trim($_POST['colors'] ?? '');
     $badge = trim($_POST['badge'] ?? 'New Arrival');
     $desc = trim($_POST['description'] ?? '');
+    $rating = min(5.0, max(1.0, (float)($_POST['rating'] ?? 4.9)));
+    $reviewsCount = max(0, (int)($_POST['reviews_count'] ?? 25));
     $isFlash = !empty($_POST['is_flash']) ? 1 : 0;
+    $isTopRated = !empty($_POST['is_top_rated']) ? 1 : 0;
 
     $imgResult = handleProductImageUpload($_FILES['image_file'] ?? null, trim($_POST['image_url'] ?? 'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?w=600'));
 
     if ($name && $price > 0) {
-        $stmt = $pdo->prepare("INSERT INTO products (name, category, subcategory, price, original_price, sizes, colors, description, image_url, badge, is_flash, in_stock) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)");
-        $stmt->execute([$name, $category, $subcategory, $price, $origPrice, $sizes, $colors, $desc, $imgResult['url'], $badge, $isFlash]);
+        $stmt = $pdo->prepare("INSERT INTO products (name, category, subcategory, price, original_price, sizes, colors, description, image_url, badge, rating, reviews_count, is_flash, is_top_rated, in_stock) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)");
+        $stmt->execute([$name, $category, $subcategory, $price, $origPrice, $sizes, $colors, $desc, $imgResult['url'], $badge, $rating, $reviewsCount, $isFlash, $isTopRated]);
         $syncQ = triggerAutoGitHubSync($pdo, $imgResult['uploaded_abs'], $imgResult['uploaded_rel']);
         header("Location: index.php?tab=products&msg=product_added{$syncQ}");
         exit;
@@ -135,14 +140,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'edit_product') {
     $colors = trim($_POST['colors'] ?? '');
     $badge = trim($_POST['badge'] ?? 'New Arrival');
     $desc = trim($_POST['description'] ?? '');
+    $rating = min(5.0, max(1.0, (float)($_POST['rating'] ?? 4.9)));
+    $reviewsCount = max(0, (int)($_POST['reviews_count'] ?? 25));
     $inStock = !empty($_POST['in_stock']) ? 1 : 0;
     $isFlash = !empty($_POST['is_flash']) ? 1 : 0;
+    $isTopRated = !empty($_POST['is_top_rated']) ? 1 : 0;
 
     $imgResult = handleProductImageUpload($_FILES['image_file'] ?? null, trim($_POST['image_url'] ?? ''));
 
     if ($pid > 0 && $name && $price > 0) {
-        $stmt = $pdo->prepare("UPDATE products SET name=?, category=?, subcategory=?, price=?, original_price=?, sizes=?, colors=?, description=?, image_url=?, badge=?, is_flash=?, in_stock=? WHERE id=?");
-        $stmt->execute([$name, $category, $subcategory, $price, $origPrice, $sizes, $colors, $desc, $imgResult['url'], $badge, $isFlash, $inStock, $pid]);
+        $stmt = $pdo->prepare("UPDATE products SET name=?, category=?, subcategory=?, price=?, original_price=?, sizes=?, colors=?, description=?, image_url=?, badge=?, rating=?, reviews_count=?, is_flash=?, is_top_rated=?, in_stock=? WHERE id=?");
+        $stmt->execute([$name, $category, $subcategory, $price, $origPrice, $sizes, $colors, $desc, $imgResult['url'], $badge, $rating, $reviewsCount, $isFlash, $isTopRated, $inStock, $pid]);
         $syncQ = triggerAutoGitHubSync($pdo, $imgResult['uploaded_abs'], $imgResult['uploaded_rel']);
         header("Location: index.php?tab=products&msg=product_updated{$syncQ}");
         exit;
@@ -159,6 +167,69 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'delete_product') {
         header("Location: index.php?tab=products&msg=product_deleted{$syncQ}");
         exit;
     }
+}
+
+// 3b. Add / Edit / Delete Category
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'add_category') {
+    $cname = trim($_POST['cat_name'] ?? '');
+    $sortOrder = (int)($_POST['sort_order'] ?? 0);
+    $imgResult = handleProductImageUpload($_FILES['cat_image_file'] ?? null, trim($_POST['cat_image_url'] ?? 'https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=300'));
+    if ($cname !== '') {
+        $slug = strtolower(preg_replace('/[^a-z0-9]+/i', '_', $cname));
+        $stmt = $pdo->prepare("INSERT INTO categories (name, slug, image_url, sort_order, is_active) VALUES (?, ?, ?, ?, 1)");
+        $stmt->execute([$cname, $slug, $imgResult['url'], $sortOrder]);
+        $syncQ = triggerAutoGitHubSync($pdo, $imgResult['uploaded_abs'], $imgResult['uploaded_rel']);
+        header("Location: index.php?tab=categories&msg=category_saved{$syncQ}");
+        exit;
+    }
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'edit_category') {
+    $cid = (int)($_POST['category_id'] ?? 0);
+    $cname = trim($_POST['cat_name'] ?? '');
+    $sortOrder = (int)($_POST['sort_order'] ?? 0);
+    $isActive = !empty($_POST['is_active']) ? 1 : 0;
+    $imgResult = handleProductImageUpload($_FILES['cat_image_file'] ?? null, trim($_POST['cat_image_url'] ?? ''));
+    if ($cid > 0 && $cname !== '') {
+        $slug = strtolower(preg_replace('/[^a-z0-9]+/i', '_', $cname));
+        $stmt = $pdo->prepare("UPDATE categories SET name=?, slug=?, image_url=?, sort_order=?, is_active=? WHERE id=?");
+        $stmt->execute([$cname, $slug, $imgResult['url'], $sortOrder, $isActive, $cid]);
+        $syncQ = triggerAutoGitHubSync($pdo, $imgResult['uploaded_abs'], $imgResult['uploaded_rel']);
+        header("Location: index.php?tab=categories&msg=category_saved{$syncQ}");
+        exit;
+    }
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'delete_category') {
+    $cid = (int)($_POST['category_id'] ?? 0);
+    if ($cid > 0) {
+        $stmt = $pdo->prepare("DELETE FROM categories WHERE id = ?");
+        $stmt->execute([$cid]);
+        $syncQ = triggerAutoGitHubSync($pdo);
+        header("Location: index.php?tab=categories&msg=category_deleted{$syncQ}");
+        exit;
+    }
+}
+
+// 3c. Save Home Page & Logo CMS
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'save_cms') {
+    foreach (['announcement_text', 'hero_badge', 'hero_title', 'hero_subtitle', 'flash_sale_title'] as $cf) {
+        if (isset($_POST[$cf])) {
+            setSetting($pdo, $cf, trim((string)$_POST[$cf]));
+        }
+    }
+    $logoSync = '';
+    if (!empty($_FILES['logo_file']['tmp_name']) && $_FILES['logo_file']['error'] === UPLOAD_ERR_OK) {
+        $destLogo = __DIR__ . '/../assets/logo.png';
+        if (move_uploaded_file($_FILES['logo_file']['tmp_name'], $destLogo)) {
+            if (getSetting($pdo, 'github_auto_sync', '1') === '1' && getSetting($pdo, 'github_repo') && getSetting($pdo, 'github_token')) {
+                syncFileToGitHub($pdo, 'assets/logo.png', $destLogo, 'TS Shop Admin: Update store logo');
+                $logoSync = '&synced=1';
+            }
+        }
+    }
+    header("Location: index.php?tab=cms&msg=cms_saved{$logoSync}");
+    exit;
 }
 
 // 4. Save SaaS Settings
@@ -190,6 +261,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'save_settings') {
 // Fetch Data
 $orders = $pdo->query("SELECT * FROM orders ORDER BY id DESC")->fetchAll();
 $products = $pdo->query("SELECT * FROM products ORDER BY id DESC")->fetchAll();
+$categories = $pdo->query("SELECT * FROM categories ORDER BY sort_order ASC, id ASC")->fetchAll();
 $customers = $pdo->query("SELECT * FROM customers ORDER BY id DESC")->fetchAll();
 
 $totalRevenue = 0;
@@ -251,6 +323,9 @@ $baseUrl = $scheme . '://' . $host . rtrim(dirname(dirname($_SERVER['SCRIPT_NAME
                         'product_added' => 'Product saved and added to live storefront!',
                         'product_updated' => 'Product & photo updated successfully!',
                         'product_deleted' => 'Product removed from catalog.',
+                        'category_saved' => 'Category saved and updated on storefront!',
+                        'category_deleted' => 'Category deleted.',
+                        'cms_saved' => 'Home Page CMS & Logo updated!',
                         'settings_saved' => 'SaaS & Integration settings saved!'
                     ];
                     echo $msgs[$_GET['msg']] ?? 'Action completed!';
@@ -289,6 +364,12 @@ $baseUrl = $scheme . '://' . $host . rtrim(dirname(dirname($_SERVER['SCRIPT_NAME
             </a>
             <a href="?tab=products" class="px-4 py-2 rounded-xl text-xs font-extrabold transition <?= $activeTab === 'products' ? 'bg-amber-500 text-slate-950' : 'bg-slate-900 text-slate-300 hover:bg-slate-800' ?>">
                 <i class="fa-solid fa-shirt mr-1.5"></i> Products & Photos (<?= count($products) ?>)
+            </a>
+            <a href="?tab=categories" class="px-4 py-2 rounded-xl text-xs font-extrabold transition <?= $activeTab === 'categories' ? 'bg-amber-500 text-slate-950' : 'bg-slate-900 text-slate-300 hover:bg-slate-800' ?>">
+                <i class="fa-solid fa-layer-group mr-1.5"></i> Categories (<?= count($categories) ?>)
+            </a>
+            <a href="?tab=cms" class="px-4 py-2 rounded-xl text-xs font-extrabold transition <?= $activeTab === 'cms' ? 'bg-amber-500 text-slate-950' : 'bg-slate-900 text-slate-300 hover:bg-slate-800' ?>">
+                <i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i> Home Page & Logo CMS
             </a>
             <a href="?tab=customers" class="px-4 py-2 rounded-xl text-xs font-extrabold transition <?= $activeTab === 'customers' ? 'bg-amber-500 text-slate-950' : 'bg-slate-900 text-slate-300 hover:bg-slate-800' ?>">
                 <i class="fa-solid fa-users mr-1.5"></i> Customers CRM (<?= count($customers) ?>)
@@ -419,6 +500,124 @@ $baseUrl = $scheme . '://' . $host . rtrim(dirname(dirname($_SERVER['SCRIPT_NAME
                     </div>
                 <?php endforeach; ?>
             </div>
+        </section>
+
+        <?php elseif ($activeTab === 'categories'): ?>
+        <!-- CATEGORIES MANAGER -->
+        <section class="bg-[#111726] rounded-3xl border border-slate-800 p-6 shadow-xl">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                <div>
+                    <h2 class="text-base font-black text-white">Storefront Categories & Images</h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Add, rename, reorder, or update category images shown on the home page.</p>
+                </div>
+                <button onclick="openCategoryModal()" class="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs rounded-xl shadow-lg cursor-pointer">
+                    <i class="fa-solid fa-plus mr-1"></i> Add Category
+                </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <?php foreach ($categories as $cat):
+                    $cImg = $cat['image_url'];
+                    if ($cImg && strpos($cImg, 'http') !== 0) $cImg = '../' . ltrim($cImg, '/');
+                ?>
+                <div class="bg-slate-900 rounded-2xl border border-slate-800 p-3.5 flex gap-3 items-center">
+                    <img src="<?= htmlspecialchars($cImg) ?>" class="w-14 h-14 rounded-full object-cover border border-amber-500/40 bg-slate-800 flex-shrink-0">
+                    <div class="min-w-0 flex-1 text-xs">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] text-slate-400 font-bold">#<?= (int)$cat['sort_order'] ?></span>
+                            <div class="flex items-center gap-1">
+                                <button onclick='openEditCategoryModal(<?= json_encode($cat, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)' class="text-slate-400 hover:text-amber-400 p-1 cursor-pointer"><i class="fa-solid fa-pen"></i></button>
+                                <form method="POST" onsubmit="return confirm('Delete category?');" class="inline">
+                                    <input type="hidden" name="action" value="delete_category">
+                                    <input type="hidden" name="category_id" value="<?= (int)$cat['id'] ?>">
+                                    <button type="submit" class="text-slate-500 hover:text-red-400 p-1 cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+                                </form>
+                            </div>
+                        </div>
+                        <div class="font-bold text-white truncate"><?= htmlspecialchars($cat['name']) ?></div>
+                        <div class="text-[10px] <?= $cat['is_active'] ? 'text-emerald-400' : 'text-red-400' ?> font-bold">
+                            <?= $cat['is_active'] ? 'Active' : 'Hidden' ?>
+                        </div>
+                    </div>
+                </div>
+                <?php endforeach; ?>
+            </div>
+        </section>
+
+        <!-- Category Modal -->
+        <div id="category-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-[#111726] border border-slate-800 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+                <div class="flex justify-between items-center pb-3 border-b border-slate-800">
+                    <h3 id="cat-modal-title" class="text-base font-black text-white">Add Category</h3>
+                    <button type="button" onclick="document.getElementById('category-modal').classList.add('hidden')" class="text-slate-400 hover:text-white text-lg cursor-pointer">&times;</button>
+                </div>
+                <form method="POST" enctype="multipart/form-data" class="space-y-3 text-xs">
+                    <input type="hidden" name="action" id="cat-action" value="add_category">
+                    <input type="hidden" name="category_id" id="cat-id" value="">
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">Category Name *</label>
+                        <input type="text" name="cat_name" id="cat-name" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">Sort Order</label>
+                        <input type="number" name="sort_order" id="cat-order" value="0" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
+                    </div>
+                    <div class="bg-slate-900/80 p-3 rounded-xl border border-slate-700 space-y-2">
+                        <label class="block font-bold text-amber-300">Upload Category Image</label>
+                        <input type="file" name="cat_image_file" accept="image/*" class="w-full text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-amber-500 file:text-slate-950 file:font-bold">
+                        <label class="block font-bold text-slate-400">Or Image URL</label>
+                        <input type="text" name="cat_image_url" id="cat-img-url" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white">
+                    </div>
+                    <label class="flex items-center gap-2 font-bold text-slate-300">
+                        <input type="checkbox" name="is_active" id="cat-active" value="1" checked> Active on Home Page
+                    </label>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="document.getElementById('category-modal').classList.add('hidden')" class="px-4 py-2 bg-slate-800 text-slate-300 font-bold rounded-xl">Cancel</button>
+                        <button type="submit" class="px-5 py-2 bg-amber-500 text-slate-950 font-black rounded-xl cursor-pointer">Save Category</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <?php elseif ($activeTab === 'cms'): ?>
+        <!-- HOME PAGE & LOGO CMS -->
+        <section class="bg-[#111726] rounded-3xl border border-slate-800 p-6 shadow-xl">
+            <h2 class="text-base font-black text-white mb-1">Home Page & Store Logo CMS</h2>
+            <p class="text-xs text-slate-400 mb-5">Customize your home page hero text, announcement bar, flash sale heading, and store logo.</p>
+            <form method="POST" enctype="multipart/form-data" class="space-y-4 text-xs">
+                <input type="hidden" name="action" value="save_cms">
+                <div class="bg-slate-900/60 p-4 rounded-2xl border border-slate-800 flex items-center gap-4">
+                    <img src="../assets/logo.png" class="h-14 w-auto rounded-xl border border-slate-700 bg-slate-950 p-1">
+                    <div class="flex-1">
+                        <label class="block font-bold text-amber-300 mb-1">Upload New Store Logo (PNG/JPG)</label>
+                        <input type="file" name="logo_file" accept="image/*" class="text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-amber-500 file:text-slate-950 file:font-bold">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-300 mb-1">Top Announcement Bar Text</label>
+                    <input type="text" name="announcement_text" value="<?= htmlspecialchars(getSetting($pdo, 'announcement_text')) ?>" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">Hero Badge</label>
+                        <input type="text" name="hero_badge" value="<?= htmlspecialchars(getSetting($pdo, 'hero_badge')) ?>" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">Flash Sale / Top Rated Section Title</label>
+                        <input type="text" name="flash_sale_title" value="<?= htmlspecialchars(getSetting($pdo, 'flash_sale_title')) ?>" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-300 mb-1">Hero Main Headline</label>
+                    <input type="text" name="hero_title" value="<?= htmlspecialchars(getSetting($pdo, 'hero_title')) ?>" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-300 mb-1">Hero Subtitle</label>
+                    <textarea name="hero_subtitle" rows="2" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white"><?= htmlspecialchars(getSetting($pdo, 'hero_subtitle')) ?></textarea>
+                </div>
+                <div class="flex justify-end">
+                    <button type="submit" class="px-6 py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl cursor-pointer">Save Home Page CMS</button>
+                </div>
+            </form>
         </section>
 
         <?php elseif ($activeTab === 'customers'): ?>
@@ -579,9 +778,9 @@ $baseUrl = $scheme . '://' . $host . rtrim(dirname(dirname($_SERVER['SCRIPT_NAME
                         <div>
                             <label class="block font-bold text-slate-300 mb-1">Category *</label>
                             <select name="category" id="f-category" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
-                                <option value="Fashion">Fashion & Abayas</option>
-                                <option value="Shoes">Shoes & Sneakers</option>
-                                <option value="Perfumes">Perfumes & Cosmetics</option>
+                                <?php foreach ($categories as $cOpt): ?>
+                                    <option value="<?= htmlspecialchars($cOpt['name']) ?>"><?= htmlspecialchars($cOpt['name']) ?></option>
+                                <?php endforeach; ?>
                             </select>
                         </div>
                         <div>
@@ -629,12 +828,26 @@ $baseUrl = $scheme . '://' . $host . rtrim(dirname(dirname($_SERVER['SCRIPT_NAME
                         <textarea name="description" id="f-desc" rows="2" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white"></textarea>
                     </div>
 
-                    <div class="flex items-center gap-4">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-bold text-slate-300 mb-1">Rating (1.0 - 5.0)</label>
+                            <input type="number" step="0.1" min="1" max="5" name="rating" id="f-rating" value="4.9" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-300 mb-1">Reviews Count</label>
+                            <input type="number" min="0" name="reviews_count" id="f-reviews" value="42" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-4">
                         <label class="flex items-center gap-1.5 font-bold text-slate-300">
                             <input type="checkbox" name="in_stock" id="f-in-stock" value="1" checked> In Stock
                         </label>
                         <label class="flex items-center gap-1.5 font-bold text-amber-300">
-                            <input type="checkbox" name="is_flash" id="f-is-flash" value="1"> Flash Sale Item
+                            <input type="checkbox" name="is_flash" id="f-is-flash" value="1"> Flash Sale
+                        </label>
+                        <label class="flex items-center gap-1.5 font-bold text-emerald-300">
+                            <input type="checkbox" name="is_top_rated" id="f-is-top-rated" value="1"> Top Rated
                         </label>
                     </div>
 
@@ -705,8 +918,11 @@ $baseUrl = $scheme . '://' . $host . rtrim(dirname(dirname($_SERVER['SCRIPT_NAME
             document.getElementById('f-colors').value = '';
             document.getElementById('f-image-url').value = '';
             document.getElementById('f-desc').value = '';
+            document.getElementById('f-rating').value = '4.9';
+            document.getElementById('f-reviews').value = '42';
             document.getElementById('f-in-stock').checked = true;
             document.getElementById('f-is-flash').checked = false;
+            document.getElementById('f-is-top-rated').checked = false;
             document.getElementById('product-modal').classList.remove('hidden');
         }
 
@@ -724,9 +940,34 @@ $baseUrl = $scheme . '://' . $host . rtrim(dirname(dirname($_SERVER['SCRIPT_NAME
             document.getElementById('f-colors').value = p.colors || '';
             document.getElementById('f-image-url').value = p.image_url || '';
             document.getElementById('f-desc').value = p.description || '';
+            document.getElementById('f-rating').value = p.rating || '4.9';
+            document.getElementById('f-reviews').value = p.reviews_count || '42';
             document.getElementById('f-in-stock').checked = !!Number(p.in_stock);
             document.getElementById('f-is-flash').checked = !!Number(p.is_flash);
+            document.getElementById('f-is-top-rated').checked = !!Number(p.is_top_rated);
             document.getElementById('product-modal').classList.remove('hidden');
+        }
+
+        function openCategoryModal() {
+            document.getElementById('cat-modal-title').textContent = 'Add Category';
+            document.getElementById('cat-action').value = 'add_category';
+            document.getElementById('cat-id').value = '';
+            document.getElementById('cat-name').value = '';
+            document.getElementById('cat-order').value = '0';
+            document.getElementById('cat-img-url').value = '';
+            document.getElementById('cat-active').checked = true;
+            document.getElementById('category-modal').classList.remove('hidden');
+        }
+
+        function openEditCategoryModal(c) {
+            document.getElementById('cat-modal-title').textContent = 'Edit Category';
+            document.getElementById('cat-action').value = 'edit_category';
+            document.getElementById('cat-id').value = c.id;
+            document.getElementById('cat-name').value = c.name || '';
+            document.getElementById('cat-order').value = c.sort_order || 0;
+            document.getElementById('cat-img-url').value = c.image_url || '';
+            document.getElementById('cat-active').checked = !!Number(c.is_active);
+            document.getElementById('category-modal').classList.remove('hidden');
         }
 
         function closeProductModal() {

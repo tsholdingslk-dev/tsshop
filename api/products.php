@@ -73,7 +73,7 @@ echo json_encode([
     'store' => [
         'name' => getSetting($pdo, 'store_name', 'TS Shop'),
         'tagline' => getSetting($pdo, 'store_tagline', 'Sri Lanka Luxury Fashion & Lifestyle'),
-        'whatsapp_number' => getSetting($pdo, 'whatsapp_number', '94766968241'),
+        'whatsapp_number' => getSetting($pdo, 'whatsapp_number', '94789720226'),
         'delivery_fee' => (float)getSetting($pdo, 'delivery_fee', '350'),
         'announcement_text' => getSetting($pdo, 'announcement_text'),
         'hero_badge' => getSetting($pdo, 'hero_badge'),

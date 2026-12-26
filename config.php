@@ -215,7 +215,7 @@ function initTsShopDatabase(PDO $pdo, string $dbType, string $dataDir): void {
     $defaults = [
         'store_name' => 'TS Shop',
         'store_tagline' => 'Sri Lanka Luxury Fashion, Footwear & Lifestyle Store',
-        'whatsapp_number' => getenv('STORE_WHATSAPP') ?: '94766968241',
+        'whatsapp_number' => getenv('STORE_WHATSAPP') ?: '94789720226',
         'delivery_fee' => '350',
         'whatsapp_api_url' => getenv('WHATSAPP_API_URL') ?: 'https://web-production-b6781.up.railway.app/send-message',
         'whatsapp_bot_enabled' => '1',

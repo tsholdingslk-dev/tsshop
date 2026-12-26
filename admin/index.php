@@ -250,6 +250,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'save_settings') {
     if (!empty($_POST['github_token'])) {
         setSetting($pdo, 'github_token', trim((string)$_POST['github_token']));
     }
+    if (!empty($_POST['gemini_api_key'])) {
+        setSetting($pdo, 'gemini_api_key', trim((string)$_POST['gemini_api_key']));
+    }
     if (!empty($_POST['new_admin_password'])) {
         setSetting($pdo, 'admin_password', trim((string)$_POST['new_admin_password']));
     }
@@ -733,6 +736,10 @@ $baseUrl = $scheme . '://' . $host . rtrim(dirname(dirname($_SERVER['SCRIPT_NAME
                     <div>
                         <label class="block font-bold text-slate-300 mb-1">Bot Auto-Reply Greeting</label>
                         <textarea name="whatsapp_bot_greeting" rows="2" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white"><?= htmlspecialchars(getSetting($pdo, 'whatsapp_bot_greeting')) ?></textarea>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-emerald-300 mb-1">Gemini AI API Key (for Smart Tamil/Tanglish/English Replies — leave blank to keep)</label>
+                        <input type="password" name="gemini_api_key" placeholder="AQ.xxxxxxxx or AIzaxxxxxxxx" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono">
                     </div>
                 </div>
 

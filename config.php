@@ -220,6 +220,8 @@ function initTsShopDatabase(PDO $pdo, string $dbType, string $dataDir): void {
         'whatsapp_api_url' => getenv('WHATSAPP_API_URL') ?: 'https://web-production-b6781.up.railway.app/send-message',
         'whatsapp_bot_enabled' => '1',
         'whatsapp_bot_greeting' => "Welcome to *TS Shop*! 🛍️✨\nReply with a product name (e.g. *Abaya*, *Shoes*, *Perfume*, *Shirt*) or type *CATALOG* to browse our latest COD items!",
+        'gemini_api_key' => getenv('GEMINI_API_KEY') ?: '',
+        'gemini_model' => getenv('GEMINI_MODEL') ?: 'gemini-2.0-flash',
         'github_repo' => getenv('GITHUB_REPO') ?: '',
         'github_branch' => getenv('GITHUB_BRANCH') ?: 'main',
         'github_token' => getenv('GITHUB_TOKEN') ?: '',

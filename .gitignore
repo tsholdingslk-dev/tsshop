@@ -1,0 +1,4 @@
+data/database.sqlite
+uploads/slips/*
+.env
+*.log

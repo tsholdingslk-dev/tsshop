@@ -1,5 +1,43 @@
 [
     {
+        "id": 12,
+        "name": "New Year Collection 2027 — Side-Bow Puff Frock",
+        "category": "Fashion",
+        "subcategory": "Frocks",
+        "price": 2400,
+        "original_price": 3200,
+        "sizes": "S, M, L, XL, XXL",
+        "colors": "Magenta, White, Mustard Yellow, Black, Sky Blue",
+        "description": "New Year Collection 2027! Beautiful & Trendy Design. Material: Mazha. All Sizes Available. Delivery: Rs. 400\/=. Order WhatsApp: 0789720226 (TS Fashion).",
+        "image_url": "uploads\/products\/ny2027_frock_2400.jpg",
+        "badge": "New Year 2027",
+        "rating": 5,
+        "reviews_count": 62,
+        "is_flash": 1,
+        "in_stock": 1,
+        "created_at": "2026-12-26 07:14:11",
+        "is_top_rated": 1
+    },
+    {
+        "id": 11,
+        "name": "New Year Collection 2027 — Beautiful Bow Frock",
+        "category": "Fashion",
+        "subcategory": "Frocks",
+        "price": 2200,
+        "original_price": 2900,
+        "sizes": "S, M, L, XL, XXL",
+        "colors": "Red, Pink, Yellow, White",
+        "description": "New Year Collection 2027! Beautiful & Trendy Design. Material: Mazha. All Sizes Available. Delivery: Rs. 400\/=. Order WhatsApp: 0789720226 (TS Fashion).",
+        "image_url": "uploads\/products\/ny2027_frock_2200.jpg",
+        "badge": "New Arrival",
+        "rating": 5,
+        "reviews_count": 48,
+        "is_flash": 1,
+        "in_stock": 1,
+        "created_at": "2026-12-26 07:14:11",
+        "is_top_rated": 1
+    },
+    {
         "id": 10,
         "name": "24K Gold Luxury Skin Rejuvenation Bridal Glow Kit",
         "category": "Perfumes",
@@ -15,7 +53,8 @@
         "reviews_count": 128,
         "is_flash": 0,
         "in_stock": 1,
-        "created_at": "2026-12-26 02:46:41"
+        "created_at": "2026-12-26 02:46:41",
+        "is_top_rated": 0
     },
     {
         "id": 9,
@@ -33,7 +72,8 @@
         "reviews_count": 76,
         "is_flash": 0,
         "in_stock": 1,
-        "created_at": "2026-12-26 02:46:41"
+        "created_at": "2026-12-26 02:46:41",
+        "is_top_rated": 0
     },
     {
         "id": 8,
@@ -51,7 +91,8 @@
         "reviews_count": 143,
         "is_flash": 1,
         "in_stock": 1,
-        "created_at": "2026-12-26 02:46:41"
+        "created_at": "2026-12-26 02:46:41",
+        "is_top_rated": 0
     },
     {
         "id": 7,
@@ -69,7 +110,8 @@
         "reviews_count": 49,
         "is_flash": 0,
         "in_stock": 1,
-        "created_at": "2026-12-26 02:46:41"
+        "created_at": "2026-12-26 02:46:41",
+        "is_top_rated": 0
     },
     {
         "id": 6,
@@ -87,7 +129,8 @@
         "reviews_count": 94,
         "is_flash": 1,
         "in_stock": 1,
-        "created_at": "2026-12-26 02:46:41"
+        "created_at": "2026-12-26 02:46:41",
+        "is_top_rated": 0
     },
     {
         "id": 5,
@@ -105,7 +148,8 @@
         "reviews_count": 112,
         "is_flash": 0,
         "in_stock": 1,
-        "created_at": "2026-12-26 02:46:41"
+        "created_at": "2026-12-26 02:46:41",
+        "is_top_rated": 0
     },
     {
         "id": 4,
@@ -123,7 +167,8 @@
         "reviews_count": 38,
         "is_flash": 0,
         "in_stock": 1,
-        "created_at": "2026-12-26 02:46:41"
+        "created_at": "2026-12-26 02:46:41",
+        "is_top_rated": 0
     },
     {
         "id": 3,
@@ -141,7 +186,8 @@
         "reviews_count": 67,
         "is_flash": 0,
         "in_stock": 1,
-        "created_at": "2026-12-26 02:46:41"
+        "created_at": "2026-12-26 02:46:41",
+        "is_top_rated": 0
     },
     {
         "id": 2,
@@ -159,7 +205,8 @@
         "reviews_count": 54,
         "is_flash": 1,
         "in_stock": 1,
-        "created_at": "2026-12-26 02:46:41"
+        "created_at": "2026-12-26 02:46:41",
+        "is_top_rated": 0
     },
     {
         "id": 1,
@@ -177,6 +224,7 @@
         "reviews_count": 86,
         "is_flash": 1,
         "in_stock": 1,
-        "created_at": "2026-12-26 02:46:41"
+        "created_at": "2026-12-26 02:46:41",
+        "is_top_rated": 0
     }
 ]
